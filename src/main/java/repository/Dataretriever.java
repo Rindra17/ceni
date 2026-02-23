@@ -18,10 +18,11 @@ public class Dataretriever {
     public long countAllVotes() {
         String sql = """
                 select count(id) as total_votes
-                    from vote v;
+                    from vote v
                 """;
 
         DbConnection connection = new DbConnection();
+
         try (Connection conn = connection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             try (ResultSet rs = stmt.executeQuery()) {
@@ -64,7 +65,7 @@ public class Dataretriever {
                 select c.name ,count(case when vote_type='VALID' then vote_type end) as valid
                 from candidate c
                 join vote v on v.candidate_id = c.id
-                group by name;
+                group by name
                 """;
 
         DbConnection connection = new DbConnection();
@@ -92,7 +93,7 @@ public class Dataretriever {
                 select count(case when vote_type='VALID' then vote_type end) as valid_count,
                        count(case when vote_type='BLANK' then vote_type end) as blank_count,
                        count(case when vote_type='NULL' then vote_type end) as null_count
-                from vote;
+                from vote
                 """;
 
         DbConnection connection = new DbConnection();
@@ -106,6 +107,27 @@ public class Dataretriever {
                 voteSummary.setBlankCount(rs.getLong("blank_count"));
                 voteSummary.setNullCount(rs.getLong("null_count"));
                 return voteSummary;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public double computeTurnoutRate() {
+        String sql = """
+                select count(voter_id) / count(v.id) as rate
+                    from vote v
+                join voter on v.voter_id = voter.id
+                """;
+
+        DbConnection connection = new DbConnection();
+
+        try (Connection conn = connection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+                rs.next();
+                double rate =  rs.getDouble("rate");
+                return rate * 100;
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

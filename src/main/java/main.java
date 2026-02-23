@@ -13,7 +13,8 @@ public class main {
         List<VoteTypeCount> votesType = dataretriever.countVotesByType();
         List<CandidateVoteCount> candidateVoteCounts = dataretriever.countValidVotesByCandidate();
         VoteSummary summary = dataretriever.computeVoteSummary();
+        double rate = dataretriever.computeTurnoutRate();
 
-        System.out.println(summary);
+        System.out.println(rate);
     }
 }
