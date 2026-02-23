@@ -32,9 +32,10 @@ public class Dataretriever {
 
     public List<VoteTypeCount> countVotesByType() {
         String sql = """
-                select vote_type ,count (voter_id)
+                select vote_type ,count (voter_id) as count
                      from vote
                 group by vote_type
+                order by count desc;
                 """;
 
         DbConnection connection = new DbConnection();
