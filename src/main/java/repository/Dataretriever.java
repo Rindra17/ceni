@@ -2,6 +2,7 @@ package repository;
 
 import database.DbConnection;
 import model.CandidateVoteCount;
+import model.VoteSummary;
 import model.VoteType;
 import model.VoteTypeCount;
 
@@ -26,8 +27,7 @@ public class Dataretriever {
             try (ResultSet rs = stmt.executeQuery()) {
                 return (rs.next()) ? rs.getLong(1) : 0;
             }
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
@@ -54,8 +54,7 @@ public class Dataretriever {
                 }
             }
             return voteTypeCounts;
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
@@ -81,10 +80,34 @@ public class Dataretriever {
 
                     candidateVoteCounts.add(candidateVoteCount);
                 }
-                return  candidateVoteCounts;
+                return candidateVoteCounts;
             }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
         }
-        catch (SQLException e) {
+    }
+
+    public VoteSummary computeVoteSummary() {
+        String sql = """
+                select count(case when vote_type='VALID' then vote_type end) as valid_count,
+                       count(case when vote_type='BLANK' then vote_type end) as blank_count,
+                       count(case when vote_type='NULL' then vote_type end) as null_count
+                from vote;
+                """;
+
+        DbConnection connection = new DbConnection();
+
+        try (Connection conn = connection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+                rs.next();
+                VoteSummary voteSummary = new VoteSummary();
+                voteSummary.setValidCount(rs.getLong("valid_count"));
+                voteSummary.setBlankCount(rs.getLong("blank_count"));
+                voteSummary.setNullCount(rs.getLong("null_count"));
+                return voteSummary;
+            }
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }

@@ -1,4 +1,5 @@
 import model.CandidateVoteCount;
+import model.VoteSummary;
 import model.VoteTypeCount;
 import repository.Dataretriever;
 
@@ -11,6 +12,8 @@ public class main {
         long votes = dataretriever.countAllVotes();
         List<VoteTypeCount> votesType = dataretriever.countVotesByType();
         List<CandidateVoteCount> candidateVoteCounts = dataretriever.countValidVotesByCandidate();
-        System.out.println(candidateVoteCounts);
+        VoteSummary summary = dataretriever.computeVoteSummary();
+
+        System.out.println(summary);
     }
 }
