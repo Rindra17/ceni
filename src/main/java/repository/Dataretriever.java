@@ -1,10 +1,7 @@
 package repository;
 
 import database.DbConnection;
-import model.CandidateVoteCount;
-import model.VoteSummary;
-import model.VoteType;
-import model.VoteTypeCount;
+import model.*;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -128,6 +125,34 @@ public class Dataretriever {
                 rs.next();
                 double rate =  rs.getDouble("rate");
                 return rate * 100;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public ElectionResult findWinner() {
+        String sql = """
+                select c.name, count(case when vote_type='VALID' then vote_type end) as valid_vote_count
+                from vote v
+                join candidate c on v.candidate_id = c.id
+                join voter vr on v.voter_id = vr.id
+                group by c.name
+                order by valid_vote_count desc
+                limit 1;
+                """;
+
+        DbConnection connection = new DbConnection();
+        ElectionResult electionResult = new ElectionResult();
+
+        try (Connection conn = connection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+               if ( rs.next()) {
+                  electionResult.setName(rs.getString("name"));
+                  electionResult.setValidVoteCOunt(rs.getLong("valid_vote_count"));
+               }
+                return electionResult;
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

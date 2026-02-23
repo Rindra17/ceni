@@ -1,4 +1,5 @@
 import model.CandidateVoteCount;
+import model.ElectionResult;
 import model.VoteSummary;
 import model.VoteTypeCount;
 import repository.Dataretriever;
@@ -14,7 +15,8 @@ public class main {
         List<CandidateVoteCount> candidateVoteCounts = dataretriever.countValidVotesByCandidate();
         VoteSummary summary = dataretriever.computeVoteSummary();
         double rate = dataretriever.computeTurnoutRate();
+        ElectionResult electionResult = dataretriever.findWinner();
 
-        System.out.println(rate);
+        System.out.println(electionResult);
     }
 }
