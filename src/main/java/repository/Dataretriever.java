@@ -1,14 +1,18 @@
 package repository;
 
 import database.DbConnection;
+import model.CandidateVoteCount;
+import model.VoteType;
+import model.VoteTypeCount;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Dataretriever {
-    DbConnection connection = new DbConnection();
 
     public long countAllVotes() {
         String sql = """
@@ -16,10 +20,68 @@ public class Dataretriever {
                     from vote v;
                 """;
 
+        DbConnection connection = new DbConnection();
         try (Connection conn = connection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             try (ResultSet rs = stmt.executeQuery()) {
                 return (rs.next()) ? rs.getLong(1) : 0;
+            }
+        }
+        catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public List<VoteTypeCount> countVotesByType() {
+        String sql = """
+                select vote_type ,count (voter_id)
+                     from vote
+                group by vote_type
+                """;
+
+        DbConnection connection = new DbConnection();
+        List<VoteTypeCount> voteTypeCounts = new ArrayList<>();
+
+        try (Connection conn = connection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    VoteTypeCount voteTypeCount = new VoteTypeCount();
+                    voteTypeCount.setVoteType(VoteType.valueOf(rs.getString("vote_type")));
+                    voteTypeCount.setCount(rs.getLong("count"));
+
+                    voteTypeCounts.add(voteTypeCount);
+                }
+            }
+            return voteTypeCounts;
+        }
+        catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public List<CandidateVoteCount> countValidVotesByCandidate() {
+        String sql = """
+                select c.name ,count(case when vote_type='VALID' then vote_type end) as valid
+                from candidate c
+                join vote v on v.candidate_id = c.id
+                group by name;
+                """;
+
+        DbConnection connection = new DbConnection();
+        List<CandidateVoteCount> candidateVoteCounts = new ArrayList<>();
+
+        try (Connection conn = connection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    CandidateVoteCount candidateVoteCount = new CandidateVoteCount();
+                    candidateVoteCount.setName(rs.getString("name"));
+                    candidateVoteCount.setValidVoteCount(rs.getLong("valid"));
+
+                    candidateVoteCounts.add(candidateVoteCount);
+                }
+                return  candidateVoteCounts;
             }
         }
         catch (SQLException e) {
